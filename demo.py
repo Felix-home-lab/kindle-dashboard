@@ -33,7 +33,12 @@ def data(now):
     ev(d(0), "", "", "Nikolaus", allday=True)
     ev(d(1), "0745", "0800", "Kita", rrule="FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;COUNT=10")
     ev(d(1), "1630", "1700", "Kinderarzt", "Praxis am Ring")
+    ev(d(1), "1900", "2100", "Elternabend Kita")
+    ev(d(2), "0830", "1200", "Abas Workshop")
+    ev(d(2), "1400", "1500", "Adventsbasteln", "Kita")
     ev(d(2), "1700", "1800", "Turnen", "TV Köln")
+    ev(d(2), "1930", "2200", "Weihnachtsfeier Verein")
+    ev(d(3), "", "", "Müllabfuhr Papier", allday=True)
     ics.append("END:VCALENDAR")
     raw = "\r\n".join(ics).encode()
     import tempfile

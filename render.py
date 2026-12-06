@@ -144,26 +144,26 @@ def render_page(day, page, now, cal, weather, alert, path):
     # Wetter
     w = weather
     if w:
-        ICONS[w["icon"]](d, M + 110, y + 110, 220)
-        text(d, (M + 280, y + 10), f"{w['temp']}°", font("Bold", 150))
-        text(d, (M + 560, y + 40), f"max {w['tmax']}°", font("SemiBold", 40))
-        text(d, (M + 560, y + 92), f"min {w['tmin']}°", font("Regular", 40), fill=DARK)
-        text(d, (M + 560, y + 150), f"Regen {w['rain']} %", font("Regular", 40), fill=DARK)
-        text(d, (M + 285, y + 195), w["text"], font("Medium", 34), fill=DARK)
-        y += 248
+        ICONS[w["icon"]](d, M + 90, y + 90, 180)
+        text(d, (M + 220, y + 5), f"{w['temp']}°", font("Bold", 130))
+        text(d, (M + 470, y + 20), f"max {w['tmax']}°", font("SemiBold", 38))
+        text(d, (M + 470, y + 68), f"min {w['tmin']}°", font("Regular", 38), fill=DARK)
+        text(d, (M + 470, y + 116), f"Regen {w['rain']} %", font("Regular", 38), fill=DARK)
+        text(d, (M + 225, y + 160), w["text"], font("Medium", 32), fill=DARK)
+        y += 212
         cw = (W - 2 * M) / 4
         for i, (label, ic, t, rain) in enumerate(w["hours"][:4]):
             cx = M + cw * i + cw / 2
             if i:
-                d.line([M + cw * i, y, M + cw * i, y + 185], fill=LIGHT, width=2)
-            text(d, (cx, y), label, font("Medium", 28), fill=DARK, anchor="ma")
-            ICONS[ic](d, cx, y + 72, 72)
-            text(d, (cx, y + 118), f"{t}°", font("Bold", 34), anchor="ma")
-            text(d, (cx, y + 160), f"Regen {rain} %", font("Regular", 24), fill=MID, anchor="ma")
-        y += 210
+                d.line([M + cw * i, y, M + cw * i, y + 150], fill=LIGHT, width=2)
+            text(d, (cx, y), label, font("Medium", 26), fill=DARK, anchor="ma")
+            ICONS[ic](d, cx, y + 62, 60)
+            text(d, (cx, y + 98), f"{t}°", font("Bold", 30), anchor="ma")
+            text(d, (cx, y + 134), f"Regen {rain} %", font("Regular", 22), fill=MID, anchor="ma")
+        y += 172
     else:
         text(d, (M, y + 40), "Keine Wetterdaten", font("Medium", 40), fill=MID)
-        y += 458
+        y += 384
 
     # Anziehen
     section_title(d, y, "Anziehen" if page else "Heute anziehen")
@@ -189,37 +189,59 @@ def render_page(day, page, now, cal, weather, alert, path):
     for idx, (_, t, title, place) in enumerate(events[:max_rows]):
         if idx == max_rows - 1 and len(events) > max_rows:
             text(d, (M + 190, y), f"+ {len(events) - idx} weitere", font("Medium", 34), fill=MID)
-            y += 58
+            y += 54
             break
         allday = t == "ganztägig"
+        past = (not allday) and day == now.date() and t < now.strftime("%H:%M")
+        col = MID if past else BLACK
         text(d, (M, y + (6 if allday else 0)), t, font("Medium" if allday else "Bold", 28 if allday else 34),
-             fill=MID if allday else BLACK)
-        ft = font("SemiBold", 38)
+             fill=MID if (allday or past) else BLACK)
+        ft = font("Medium" if past else "SemiBold", 38)
         title_s = fit(d, title, ft, W - M - (M + 190))
-        text(d, (M + 190, y), title_s, ft)
+        text(d, (M + 190, y), title_s, ft, fill=col)
         tw = d.textlength(title_s, font=ft)
         if place and M + 190 + tw + 60 < W - M:
             fp = font("Regular", 32)
             text(d, (M + 190 + tw + 18, y + 6), fit(d, "· " + place, fp, W - M - (M + 190 + tw + 18)), fp, fill=MID)
-        y += 58
+        y += 54
     y += 12
 
-    # Nächste Tage (nur, wenn Platz)
+    # Danach: die zwei Folgetage nebeneinander, Termine untereinander
     footer_top = H - 58
-    rows = [(day + dt.timedelta(days=k)) for k in (1, 2)]
-    if y + 58 + 52 * len(rows) < footer_top - 4:
+    bottom = footer_top - 8
+    row_h = 40
+    if y + 58 + 56 + row_h <= bottom:
         section_title(d, y, "Danach")
         y += 58
-        for nd in rows:
+        colw = (W - 2 * M - 30) / 2
+        fl, ft = font("Regular", 28), font("Medium", 28)
+        for k in (1, 2):
+            nd = day + dt.timedelta(days=k)
+            x0, yy = M + (k - 1) * (colw + 30), y
+            if k == 2:
+                d.line([x0 - 15, y, x0 - 15, bottom], fill=LIGHT, width=2)
             nw = WEATHER_CACHE.get(nd)
             if nw:
-                ICONS[nw["icon"]](d, M + 26, y + 22, 52)
-                text(d, (M + 260, y + 4), f"{nw['tmax']}°/{nw['tmin']}°", font("Regular", 30), fill=DARK)
-            text(d, (M + 70, y), WEEKDAYS[nd.weekday()], font("Bold", 34))
-            evs = [(e[1] + " " if e[1] != "ganztägig" else "") + e[2] for e in cal.get(nd, [])]
-            fl = font("Regular", 30)
-            text(d, (M + 410, y + 4), fit(d, ", ".join(evs) or "–", fl, W - M - (M + 410)), fl)
-            y += 52
+                ICONS[nw["icon"]](d, x0 + 22, yy + 20, 46)
+                text(d, (x0 + colw, yy + 4), f"{nw['tmax']}°/{nw['tmin']}°", font("Regular", 28), fill=DARK, anchor="ra")
+            label = "Morgen" if (nd - now.date()).days == 1 else WEEKDAYS[nd.weekday()]
+            text(d, (x0 + 58, yy), label, font("Bold", 32))
+            yy += 54
+            evs = cal.get(nd, [])
+            if not evs:
+                text(d, (x0, yy), "keine Termine", fl, fill=MID)
+            for i, (_, t, title, place) in enumerate(evs):
+                rest = len(evs) - i
+                if yy + row_h > bottom or (rest > 1 and yy + 2 * row_h > bottom):
+                    text(d, (x0, yy), f"+ {rest} weitere", ft, fill=MID)
+                    break
+                allday = t == "ganztägig"
+                if allday:
+                    text(d, (x0, yy), fit(d, title, ft, colw), ft)
+                else:
+                    text(d, (x0, yy), t, ft, fill=DARK)
+                    text(d, (x0 + 88, yy), fit(d, title, fl, colw - 88), fl)
+                yy += row_h
 
     # Fußzeile
     d.line([0, footer_top, W, footer_top], fill=BLACK, width=2)

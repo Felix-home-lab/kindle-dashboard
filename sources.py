@@ -143,7 +143,7 @@ def day_weather(w, day, now):
         "icon": icon_for(w["current"]["weather_code"] if is_today else code),
         "temp": temp, "temp_label": "jetzt" if is_today else "max",
         "tmax": round(tmax), "tmin": round(tmin), "rain": rain or 0,
-        "text": TEXT.get(code, ""), "hours": hours,
+        "text": TEXT.get(w["current"]["weather_code"] if is_today else code, ""), "hours": hours,
         "wear": wear_for(tmin, tmax, rain, code),
     }
 
