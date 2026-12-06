@@ -1,0 +1,13 @@
+{
+  "items": [
+    {
+      "name": "Familien-Dashboard",
+      "priority": 0,
+      "items": [
+        { "name": "1. Testbild laden", "priority": 1, "action": "bin/test.sh" },
+        { "name": "2. Dashboard starten", "priority": 2, "action": "bin/start.sh", "exitmenu": true },
+        { "name": "Dashboard beenden", "priority": 3, "action": "bin/stop.sh" }
+      ]
+    }
+  ]
+}
