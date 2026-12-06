@@ -19,7 +19,14 @@ def fetch_calendar(ics_url=None, ics_file=None, days=9):
         r = requests.get(ics_url, headers=UA, timeout=30)
         r.raise_for_status()
         raw = r.content
+        # Nur Zahlen ausgeben: die Logs eines öffentlichen Repos sind öffentlich
+        print(f"Kalender: HTTP {r.status_code}, {len(raw)} Bytes, Typ {r.headers.get('Content-Type')}")
     cal = icalendar.Calendar.from_ical(raw)
+    all_events = list(cal.walk("VEVENT"))
+    print(f"Kalender: {len(all_events)} Termine im Feed insgesamt")
+    if all_events:
+        starts = sorted(str(e.get("DTSTART").dt)[:10] for e in all_events if e.get("DTSTART"))
+        print(f"Kalender: frühester {starts[0]}, spätester {starts[-1]}")
     today = dt.datetime.now(TZ).date()
     start = dt.datetime.combine(today, dt.time(), TZ)
     end = start + dt.timedelta(days=days)
@@ -38,6 +45,7 @@ def fetch_calendar(ics_url=None, ics_file=None, days=9):
             while d <= last:
                 out.setdefault(d, []).append(("00:00", "ganztägig", title, place))
                 d += dt.timedelta(days=1)
+    print(f"Kalender: {sum(len(v) for v in out.values())} Termine in den nächsten {days} Tagen")
     for d in out:
         out[d].sort(key=lambda x: (x[1] != "ganztägig", x[0], x[2]))
     return out

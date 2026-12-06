@@ -248,7 +248,9 @@ def main():
         import demo
         cal, weather, alerts = demo.data(now)
     else:
-        ics = os.environ.get("ICS_URL")
+        ics = (os.environ.get("ICS_URL") or "").strip()
+        if not ics:
+            print("WARNUNG: Secret ICS_URL fehlt oder ist leer")
         try:
             cal = sources.fetch_calendar(ics_url=ics) if ics else {}
         except Exception as exc:
