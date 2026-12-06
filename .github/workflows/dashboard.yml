@@ -1,0 +1,44 @@
+name: Dashboard bauen
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Bilder rendern
+        env:
+          ICS_URL: ${{ secrets.ICS_URL }}
+          DASH_TOKEN: ${{ secrets.DASH_TOKEN }}
+          LAT: ${{ vars.LAT }}
+          LON: ${{ vars.LON }}
+        run: |
+          test -n "$DASH_TOKEN" || { echo "Secret DASH_TOKEN fehlt"; exit 1; }
+          mkdir -p site
+          echo "ok" > site/index.html
+          python render.py --out "site/$DASH_TOKEN"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
