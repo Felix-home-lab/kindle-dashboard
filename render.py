@@ -14,6 +14,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
+import reminders
 import sources
 from sources import TZ, WD
 
@@ -182,7 +183,8 @@ def render_page(day, page, now, cal, weather, alert, path):
     section_title(d, y, "Termine")
     y += 58
     events = cal.get(day, [])
-    max_rows = 5
+    # so viele Zeilen wie Platz, aber genug Raum für "Danach" lassen
+    max_rows = max(3, min(8, (H - 58 - 8 - 260 - y) // 54))
     if not events:
         text(d, (M, y), "Keine Termine", font("Medium", 36), fill=MID)
         y += 58
@@ -191,7 +193,16 @@ def render_page(day, page, now, cal, weather, alert, path):
             text(d, (M + 190, y), f"+ {len(events) - idx} weitere", font("Medium", 34), fill=MID)
             y += 54
             break
-        allday = t == "ganztägig"
+        allday = t in ("ganztägig", "Merken")
+        if t == "Merken":
+            fm = font("Bold", 24)
+            tw0 = d.textlength("MERKEN", font=fm)
+            d.rounded_rectangle([M, y + 2, M + tw0 + 20, y + 40], radius=8, fill=BLACK)
+            text(d, (M + 10, y + 21), "MERKEN", fm, fill=WHITE, anchor="lm")
+            ft = font("SemiBold", 38)
+            text(d, (M + 190, y), fit(d, title, ft, W - M - (M + 190)), ft)
+            y += 54
+            continue
         past = (not allday) and day == now.date() and t < now.strftime("%H:%M")
         col = MID if past else BLACK
         text(d, (M, y + (6 if allday else 0)), t, font("Medium" if allday else "Bold", 28 if allday else 34),
@@ -235,8 +246,10 @@ def render_page(day, page, now, cal, weather, alert, path):
                 if yy + row_h > bottom or (rest > 1 and yy + 2 * row_h > bottom):
                     text(d, (x0, yy), f"+ {rest} weitere", ft, fill=MID)
                     break
-                allday = t == "ganztägig"
-                if allday:
+                allday = t in ("ganztägig", "Merken")
+                if t == "Merken":
+                    text(d, (x0, yy), fit(d, "! " + title, font("Bold", 28), colw), font("Bold", 28))
+                elif allday:
                     text(d, (x0, yy), fit(d, title, ft, colw), ft)
                 else:
                     text(d, (x0, yy), t, ft, fill=DARK)
@@ -281,6 +294,7 @@ def main():
         weather = sources.fetch_weather(LAT, LON)
         alerts = sources.fetch_alerts(LAT, LON)
 
+    reminders.add_to(cal, [now.date() + dt.timedelta(days=k) for k in range(PAGES + 3)])
     alert = sources.alert_text(alerts, now)
     for k in range(PAGES + 2):
         dd = now.date() + dt.timedelta(days=k)
